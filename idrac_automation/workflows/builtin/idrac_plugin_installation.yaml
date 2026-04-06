@@ -1,0 +1,214 @@
+name: iDRAC Plugin Installation
+description: Installs or updates an iDRAC plugin and verifies its successful
+  installation via the job queue.
+tags:
+- plugin
+- installation
+- firmware
+- maintenance
+- job-queue
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: The IP address or hostname of the iDRAC interface.
+    default: 10.236.74.172
+  username:
+    type: string
+    required: true
+    description: The username for iDRAC login.
+    default: root
+  password:
+    type: string
+    required: true
+    description: The password for iDRAC login.
+    default: calvin
+  plugin_file_path:
+    type: string
+    required: true
+    description: The absolute path to the plugin file to be installed.
+    default: /mnt/c/Dell/Installables/plugins/fdo/unsigned_with_mock_ssim/unsigned-idrac-fdo-client-packaging.sdk
+  plugin_name:
+    type: string
+    required: true
+    description: The name of the plugin to be installed.
+    default: DTM
+steps:
+# --- Login ---
+- name: Navigate to iDRAC login page
+  action: navigate
+  url: https://{idrac_host}/restgui/#/login?returnUrl=%2Fdashboard
+- name: Enter username
+  action: input
+  selector: '#clr-form-control-1'
+  id: clr-form-control-1
+  tag: input
+  value: '{username}'
+- name: Enter password
+  action: input
+  selector: '#clr-form-control-2'
+  id: clr-form-control-2
+  tag: input
+  value: '{password}'
+- name: Click login button
+  action: click
+  selector: button.btn.btn-primary
+  tag: button
+  text: Log In
+
+# --- Navigate to Plugins ---
+- name: Navigate to iDRAC Settings
+  action: click
+  selector: '#def-nav-group-idrac-settings > div:nth-of-type(1) > button:nth-of-type(1) > div:nth-of-type(1)'
+  id: def-nav-group-idrac-settings
+  text: iDRAC Settings
+- name: Navigate to Settings
+  action: click
+  selector: '#def-nav-item-settings > span:nth-of-type(1) > span:nth-of-type(1)'
+  id: def-nav-item-settings
+  tag: span
+  text: Settings
+- name: Navigate to Plugins
+  action: click
+  selector: html > body:nth-of-type(1) > app-root:nth-of-type(1) > app-home:nth-of-type(1) > def-app-frame:nth-of-type(1)
+    > clr-main-container:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)
+    > app-settings:nth-of-type(1) > def-page-wrapper:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > app-settings-settings:nth-of-type(1)
+    > div:nth-of-type(1) > div:nth-of-type(1) > app-tabs-routing:nth-of-type(1) > def-routing-tabs:nth-of-type(1) > def-tabs:nth-of-type(1)
+    > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(7) > a:nth-of-type(1) > span:nth-of-type(1)
+  tag: span
+  text: Plugins
+- name: Click Add/Update button
+  action: click
+  selector: html > body:nth-of-type(1) > app-root:nth-of-type(1) > app-home:nth-of-type(1) > def-app-frame:nth-of-type(1)
+    > clr-main-container:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)
+    > app-settings:nth-of-type(1) > def-page-wrapper:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > app-settings-settings:nth-of-type(1)
+    > div:nth-of-type(1) > div:nth-of-type(2) > app-plugins:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(2)
+    > label:nth-of-type(1)
+  tag: label
+  text: Add/Update
+
+# --- Wait for upload form (handles SUP0108 deployment lock) ---
+- name: Wait for upload form to be ready
+  action: wait
+  selector: '#maintenance.systemupdate.manualupdate.singleupdate.upload'
+  id: maintenance.systemupdate.manualupdate.singleupdate.upload
+  timeout: 10
+  on_failure: retry
+  retry_count: 18
+  retry_delay: 10
+  retry_refresh: true
+
+# --- File upload (skip click on file input to avoid native dialog) ---
+- name: Click on file upload field
+  action: click
+  selector: "input[type='file']"
+  tag: input
+- name: Input plugin file path
+  action: input
+  selector: "input[type='file']"
+  tag: input
+  value: '{plugin_file_path}'
+- name: Click Upload button
+  action: click
+  selector: '#maintenance.systemupdate.manualupdate.singleupdate.upload'
+  id: maintenance.systemupdate.manualupdate.singleupdate.upload
+  tag: button
+  text: Upload
+
+# --- Select and install plugin ---
+- name: Wait for update list to load
+  action: wait
+  seconds: 10
+- name: Select the uploaded plugin
+  action: script
+  value: |
+    var rows = document.querySelectorAll('[id^="def-dg-row"]');
+    if (rows.length === 0) throw new Error('No data grid rows found');
+    var lastRow = rows[rows.length - 1];
+    var clickable = lastRow.querySelector('label')
+      || lastRow.querySelector('input[type="radio"]')
+      || lastRow.querySelector('input[type="checkbox"]')
+      || lastRow.querySelector('.clr-radio-wrapper label')
+      || lastRow.querySelector('.clr-checkbox-wrapper label')
+      || lastRow.querySelector('clr-radio-wrapper')
+      || lastRow.querySelector('[role="radio"]')
+      || lastRow.querySelector('[role="checkbox"]');
+    if (clickable) { clickable.click(); }
+    else { lastRow.click(); }
+  retry_count: 3
+  retry_delay: 5
+  on_failure: skip
+- name: Click Install button
+  action: click
+  selector: html > body:nth-of-type(1) > app-root:nth-of-type(1) > app-home:nth-of-type(1) > def-app-frame:nth-of-type(1)
+    > clr-main-container:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)
+    > app-maintenance:nth-of-type(1) > def-page-wrapper:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > app-system-update:nth-of-type(1)
+    > div:nth-of-type(1) > div:nth-of-type(2) > app-manual-update:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)
+    > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(2)
+  tag: button
+  text: Install
+  retry_count: 3
+  retry_delay: 3
+  on_failure: retry
+
+# --- Post-install: Job Queue confirmation ---
+- name: Wait for install dialog
+  action: wait
+  seconds: 3
+- name: Click Job Queue button
+  action: click
+  selector: '#action-dialog-primary-button'
+  id: action-dialog-primary-button
+  tag: button
+  text: Job Queue
+  timeout: 10
+  on_failure: skip
+- name: Navigate to Job Queue
+  action: click
+  selector: '#def-nav-item-job-queue > span:nth-of-type(1)'
+  id: def-nav-item-job-queue
+  tag: span
+  text: Job Queue
+  on_failure: skip
+- name: Wait for job completion
+  action: wait
+  seconds: 30
+
+# --- Verify and logout ---
+- name: Return to Plugins page
+  action: click
+  selector: '#def-nav-group-idrac-settings > div:nth-of-type(1) > button:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(1)'
+  id: def-nav-group-idrac-settings
+  tag: span
+  text: iDRAC Settings
+  on_failure: skip
+- name: Navigate back to Settings
+  action: click
+  selector: '#def-nav-item-settings > span:nth-of-type(1) > span:nth-of-type(1)'
+  id: def-nav-item-settings
+  tag: span
+  text: Settings
+  on_failure: skip
+- name: Navigate back to Plugins
+  action: click
+  selector: html > body:nth-of-type(1) > app-root:nth-of-type(1) > app-home:nth-of-type(1) > def-app-frame:nth-of-type(1)
+    > clr-main-container:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)
+    > app-settings:nth-of-type(1) > def-page-wrapper:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > app-settings-settings:nth-of-type(1)
+    > div:nth-of-type(1) > div:nth-of-type(1) > app-tabs-routing:nth-of-type(1) > def-routing-tabs:nth-of-type(1) > def-tabs:nth-of-type(1)
+    > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(7) > a:nth-of-type(1) > span:nth-of-type(1)
+  tag: span
+  text: Plugins
+  on_failure: skip
+- name: Click on user dropdown
+  action: click
+  selector: html > body:nth-of-type(1) > app-root:nth-of-type(1) > app-home:nth-of-type(1) > def-app-frame:nth-of-type(1)
+    > clr-main-container:nth-of-type(1) > clr-header:nth-of-type(1) > app-header:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)
+    > span:nth-of-type(1) > div:nth-of-type(1) > clr-dropdown:nth-of-type(1) > button:nth-of-type(1)
+  tag: button
+  on_failure: skip
+- name: Click Logout
+  action: click
+  selector: '#clr-id-12 > ul:nth-of-type(1) > li:nth-of-type(2)'
+  id: clr-id-12
+  text: Logout
+  on_failure: skip

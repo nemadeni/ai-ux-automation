@@ -1,0 +1,83 @@
+name: View iDRAC Plugins
+description: Logs into the iDRAC web interface and navigates to the 'Plugins' section under 'iDRAC Settings' to verify the
+  version of the 'Dell Secure Onboarding Client' (FDO plugin).
+tags:
+- plugin
+- fdo
+- view
+- version
+- idrac
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: The hostname or IP address of the iDRAC interface.
+    default: 10.236.74.176
+  username:
+    type: string
+    required: true
+    description: The username for iDRAC authentication.
+    default: root
+  password:
+    type: string
+    required: true
+    description: The password for iDRAC authentication.
+    default: calvin
+  plugin_name:
+    type: string
+    required: true
+    description: The name of the plugin to verify.
+    default: Dell Secure Onboarding Client
+  plugin_version:
+    type: string
+    required: true
+    description: The expected version of the plugin.
+    default: 110.1.0-X02
+steps:
+- name: Navigate to iDRAC login page
+  action: navigate
+  url: https://{idrac_host}
+  intent: The iDRAC login page.
+- name: Enter username
+  action: input
+  selector: '#clr-form-control-1'
+  id: clr-form-control-1
+  tag: input
+  intent: Username text input field
+  value: '{username}'
+- name: Enter password
+  action: input
+  selector: '#clr-form-control-2'
+  id: clr-form-control-2
+  tag: input
+  intent: Password text input field
+  value: '{password}'
+- name: Click login button
+  action: click
+  selector: button.btn-login
+  tag: button
+  intent: The login submit button
+- name: Expand iDRAC Settings menu
+  action: click
+  selector: '#def-nav-group-idrac-settings > div:nth-of-type(1) > button:nth-of-type(1)'
+  tag: button
+  intent: The toggle button for the iDRAC Settings menu
+- name: Click Settings link
+  action: click
+  selector: '#def-nav-item-settings'
+  id: def-nav-item-settings
+  tag: a
+  intent: The Settings link under iDRAC Settings
+- name: Navigate to Plugins tab
+  action: click
+  selector: button.def-tab-dynamic:nth-of-type(7)
+  tag: button
+  text: Plugins
+  intent: The Plugins tab in the settings page
+- name: Verify plugin version
+  action: assert
+  selector: tr:has-text('{plugin_name}')
+  tag: tr
+  text: '{plugin_name}'
+  intent: The row containing the plugin name and version
+  expected: '{plugin_version}'

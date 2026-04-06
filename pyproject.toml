@@ -1,0 +1,47 @@
+[project]
+name = "idrac-browser-automation"
+version = "0.2.0"
+description = "AI-driven browser automation for Dell iDRAC UI - records, learns, and replays user interactions (Playwright + MCP)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Dell Team" }]
+
+dependencies = [
+    "playwright>=1.49.0",
+    "openai>=1.58.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "click>=8.1.7",
+    "rich>=13.9.0",
+    "pyyaml>=6.0.0",
+    "python-dotenv>=1.0.0",
+    "mcp>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+idrac-auto = "idrac_automation.cli:main"
+
+[build-system]
+requires = ["setuptools>=75.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["idrac_automation*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

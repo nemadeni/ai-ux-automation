@@ -1,0 +1,57 @@
+name: iDRAC Login and Navigation to Settings
+description: Logs into the iDRAC web interface using the root account and navigates to the iDRAC Settings section to access
+  configuration options.
+tags:
+- login
+- navigation
+- administration
+- settings
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: The IP address or hostname of the iDRAC interface.
+    default: 10.236.74.176
+  username:
+    type: string
+    required: true
+    description: The username for iDRAC authentication.
+    default: root
+  password:
+    type: string
+    required: true
+    description: The password for iDRAC authentication.
+    default: calvin
+steps:
+- name: Navigate to iDRAC login page
+  action: navigate
+  url: https://{idrac_host}
+  intent: The iDRAC login page.
+- name: Enter username
+  action: input
+  selector: input[name='username']
+  tag: input
+  intent: Username text input field
+  value: '{username}'
+- name: Enter password
+  action: input
+  selector: input[name='password']
+  tag: input
+  intent: Password text input field
+  value: '{password}'
+- name: Click login button
+  action: click
+  selector: button.btn-login
+  tag: button
+  text: Log In
+  intent: The login submit button
+- name: Navigate to iDRAC Settings
+  action: click
+  selector: button[aria-label='Toggle vertical navigation group']
+  tag: button
+  intent: The iDRAC Settings navigation toggle button
+- name: Assert iDRAC Settings section is expanded
+  action: assert
+  selector: div[aria-expanded='true']
+  intent: The expanded iDRAC Settings section showing submenu options
+  expected: Overview, Connectivity, Services, Users, Settings

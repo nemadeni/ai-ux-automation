@@ -1,0 +1,69 @@
+name: Navigate to iDRAC Plugins
+description: Logs into the iDRAC web interface and navigates to the Plugins section under iDRAC Settings to view or manage
+  installed plugins.
+tags:
+- navigation
+- plugins
+- iDRAC Settings
+- login
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: The hostname or IP address of the iDRAC interface.
+    default: 10.236.74.176
+  username:
+    type: string
+    required: true
+    description: The username for iDRAC authentication.
+    default: root
+  password:
+    type: string
+    required: true
+    description: The password for iDRAC authentication.
+    default: calvin
+steps:
+- name: Navigate to iDRAC login page
+  action: navigate
+  url: https://{idrac_host}
+  intent: The iDRAC login page.
+- name: Enter username
+  action: input
+  selector: input[name='username']
+  tag: input
+  intent: Username text input field
+  value: '{username}'
+- name: Enter password
+  action: input
+  selector: input[name='password']
+  tag: input
+  intent: Password text input field
+  value: '{password}'
+- name: Click the Log In button
+  action: click
+  selector: button.btn-login
+  tag: button
+  text: Log In
+  intent: The login submit button
+- name: Expand iDRAC Settings menu
+  action: click
+  selector: div[aria-label='iDRAC Settings']
+  tag: div
+  intent: The iDRAC Settings toggle button in the vertical navigation menu
+- name: Click Settings link under iDRAC Settings
+  action: click
+  selector: a[href*='settings']
+  tag: a
+  text: Settings
+  intent: The Settings link under the iDRAC Settings section
+- name: Navigate to Plugins tab
+  action: click
+  selector: button.def-tab-dynamic:nth-child(7)
+  tag: button
+  text: Plugins
+  intent: The Plugins tab button in the Settings page
+- name: Verify Plugins tab is visible
+  action: assert
+  selector: div.plugins-container
+  intent: The Plugins tab content area displaying installed plugins
+  expected: visible

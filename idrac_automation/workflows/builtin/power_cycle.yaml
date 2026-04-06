@@ -1,0 +1,222 @@
+# ---------------------------------------------------------------------------
+# iDRAC Power Cycle Workflow
+# ---------------------------------------------------------------------------
+# Logs into the iDRAC web UI, checks the current power state, performs
+# either a graceful shutdown or an immediate power-off, waits for the
+# server to power down, then powers it back on and confirms.
+# ---------------------------------------------------------------------------
+
+name: "Power Cycle Server"
+description: >
+  Power-cycle a Dell server through the iDRAC 9 web UI.  Supports both
+  graceful (OS-initiated) shutdown and immediate (forced) power-off.
+  Waits for the server to reach the off state before issuing a power-on
+  command, then confirms the server is running again.
+version: "1.0"
+author: "auto-generated"
+
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: "Hostname or IP address of the iDRAC interface"
+  username:
+    type: string
+    required: true
+    default: "root"
+    description: "iDRAC login username"
+  password:
+    type: string
+    required: true
+    description: "iDRAC login password"
+  graceful:
+    type: bool
+    required: false
+    default: true
+    description: "Use graceful OS shutdown (true) or immediate power-off (false)"
+
+steps:
+  # ------------------------------------------------------------------
+  # 1. Login
+  # ------------------------------------------------------------------
+  - name: "Navigate to iDRAC login page"
+    action: navigate
+    value: "https://{idrac_host}/restgui/start.html"
+    timeout: 30
+    on_failure: abort
+
+  - name: "Enter username"
+    action: input
+    selector: "#user"
+    id: "user"
+    tag: "input"
+    value: "{username}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Enter password"
+    action: input
+    selector: "#password"
+    id: "password"
+    tag: "input"
+    value: "{password}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Click login button"
+    action: click
+    selector: "#btnLogin"
+    id: "btnLogin"
+    tag: "button"
+    text: "Log In"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Wait for dashboard to load"
+    action: wait
+    selector: "#dashboard-page"
+    id: "dashboard-page"
+    timeout: 60
+    on_failure: abort
+
+  # ------------------------------------------------------------------
+  # 2. Check current power state
+  # ------------------------------------------------------------------
+  - name: "Assert power status indicator is visible"
+    action: assert
+    selector: "#powerStatusIndicator"
+    id: "powerStatusIndicator"
+    type: visible
+    timeout: 15
+    on_failure: abort
+
+  - name: "Take screenshot of current power state"
+    action: screenshot
+    value: "power_cycle_before.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 3. Perform shutdown (graceful or immediate)
+  # ------------------------------------------------------------------
+  - name: "Open power control dropdown"
+    action: click
+    selector: "#powerControlDropdown"
+    id: "powerControlDropdown"
+    tag: "button"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Select Graceful Shutdown"
+    action: click
+    selector: "#gracefulShutdownOption"
+    id: "gracefulShutdownOption"
+    text: "Graceful Shutdown"
+    timeout: 10
+    on_failure: abort
+    condition: "{graceful} == True"
+
+  - name: "Select Power Off (immediate)"
+    action: click
+    selector: "#powerOffOption"
+    id: "powerOffOption"
+    text: "Power Off"
+    timeout: 10
+    on_failure: abort
+    condition: "{graceful} == False"
+
+  - name: "Confirm power action dialog"
+    action: click
+    selector: "#confirmPowerActionYesBtn"
+    id: "confirmPowerActionYesBtn"
+    tag: "button"
+    text: "Yes"
+    timeout: 15
+    on_failure: abort
+
+  # ------------------------------------------------------------------
+  # 4. Wait for server to power off
+  # ------------------------------------------------------------------
+  - name: "Wait for power-off state"
+    action: wait
+    selector: "#powerStatusOff"
+    id: "powerStatusOff"
+    timeout: 300
+    on_failure: abort
+    retry_count: 3
+
+  - name: "Take screenshot of powered-off state"
+    action: screenshot
+    value: "power_cycle_off.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 5. Power on
+  # ------------------------------------------------------------------
+  - name: "Open power control dropdown for power-on"
+    action: click
+    selector: "#powerControlDropdown"
+    id: "powerControlDropdown"
+    tag: "button"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Select Power On"
+    action: click
+    selector: "#powerOnOption"
+    id: "powerOnOption"
+    text: "Power On"
+    timeout: 10
+    on_failure: abort
+
+  - name: "Confirm power-on dialog"
+    action: click
+    selector: "#confirmPowerActionYesBtn"
+    id: "confirmPowerActionYesBtn"
+    tag: "button"
+    text: "Yes"
+    timeout: 15
+    on_failure: abort
+
+  # ------------------------------------------------------------------
+  # 6. Wait for power on confirmation
+  # ------------------------------------------------------------------
+  - name: "Wait for power-on state"
+    action: wait
+    selector: "#powerStatusOn"
+    id: "powerStatusOn"
+    timeout: 300
+    on_failure: abort
+    retry_count: 3
+
+  - name: "Assert server is powered on"
+    action: assert
+    selector: "#powerStatusOn"
+    id: "powerStatusOn"
+    type: visible
+    timeout: 15
+    on_failure: abort
+
+  - name: "Take screenshot of powered-on state"
+    action: screenshot
+    value: "power_cycle_on.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 7. Logout
+  # ------------------------------------------------------------------
+  - name: "Click user menu for logout"
+    action: click
+    selector: "#userMenu"
+    id: "userMenu"
+    tag: "button"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Click logout button"
+    action: click
+    selector: "#logoutBtn"
+    id: "logoutBtn"
+    tag: "button"
+    text: "Logout"
+    timeout: 10
+    on_failure: skip

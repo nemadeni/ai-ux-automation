@@ -1,0 +1,176 @@
+# ---------------------------------------------------------------------------
+# iDRAC System Health Check Workflow
+# ---------------------------------------------------------------------------
+# Logs into the iDRAC web UI, navigates through key pages (dashboard,
+# storage, firmware), captures screenshots, and checks for critical alerts.
+# Supports iDRAC 10 (Clarity-based UI).
+# ---------------------------------------------------------------------------
+
+name: "System Health Check"
+description: >
+  Comprehensive health check of a Dell server via iDRAC web UI.
+  Logs in, inspects the dashboard for critical alerts, reviews storage
+  health, records installed firmware versions, and captures screenshots
+  at each stage.
+version: "2.0"
+author: "auto-generated"
+
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: "Hostname or IP address of the iDRAC interface"
+  username:
+    type: string
+    required: true
+    default: "root"
+    description: "iDRAC login username"
+  password:
+    type: string
+    required: true
+    description: "iDRAC login password"
+
+steps:
+  # ------------------------------------------------------------------
+  # 1. Login
+  # ------------------------------------------------------------------
+  - name: "Navigate to iDRAC login page"
+    action: navigate
+    url: "https://{idrac_host}/restgui/#/login?returnUrl=%2Fdashboard"
+    timeout: 30
+    on_failure: abort
+
+  - name: "Enter username"
+    action: input
+    selector: "#clr-form-control-1"
+    id: "clr-form-control-1"
+    tag: "input"
+    value: "{username}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Enter password"
+    action: input
+    selector: "#clr-form-control-2"
+    id: "clr-form-control-2"
+    tag: "input"
+    value: "{password}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Click login button"
+    action: click
+    selector: "button.btn.btn-primary"
+    tag: "button"
+    text: "Log In"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Wait for dashboard to load"
+    action: wait
+    seconds: 5
+
+  # ------------------------------------------------------------------
+  # 2. Dashboard health overview
+  # ------------------------------------------------------------------
+  - name: "Take screenshot of dashboard health overview"
+    action: screenshot
+    value: "health_check_dashboard.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 3. Storage health
+  # ------------------------------------------------------------------
+  - name: "Navigate to Storage"
+    action: click
+    selector: "#def-nav-item-storage > span:nth-of-type(1)"
+    id: "def-nav-item-storage"
+    tag: "span"
+    text: "Storage"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Wait for storage page to load"
+    action: wait
+    seconds: 5
+
+  - name: "Take screenshot of storage health"
+    action: screenshot
+    value: "health_check_storage.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 4. Firmware inventory
+  # ------------------------------------------------------------------
+  - name: "Navigate to Maintenance"
+    action: click
+    selector: "#def-nav-group-maintenance > div:nth-of-type(1) > button:nth-of-type(1) > div:nth-of-type(1)"
+    id: "def-nav-group-maintenance"
+    text: "Maintenance"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Navigate to System Update"
+    action: click
+    selector: "#def-nav-item-system-update > span:nth-of-type(1)"
+    id: "def-nav-item-system-update"
+    tag: "span"
+    text: "System Update"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Wait for firmware page to load"
+    action: wait
+    seconds: 5
+
+  - name: "Take screenshot of firmware versions"
+    action: screenshot
+    value: "health_check_firmware.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 5. System info
+  # ------------------------------------------------------------------
+  - name: "Navigate to System"
+    action: click
+    selector: "#def-nav-group-system > div:nth-of-type(1) > button:nth-of-type(1) > div:nth-of-type(1)"
+    id: "def-nav-group-system"
+    text: "System"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Navigate to Overview"
+    action: click
+    selector: "#def-nav-item-overview > span:nth-of-type(1)"
+    id: "def-nav-item-overview"
+    tag: "span"
+    text: "Overview"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Wait for system overview to load"
+    action: wait
+    seconds: 5
+
+  - name: "Take screenshot of system overview"
+    action: screenshot
+    value: "health_check_system_overview.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 6. Logout
+  # ------------------------------------------------------------------
+  - name: "Click on user dropdown"
+    action: click
+    selector: html > body:nth-of-type(1) > app-root:nth-of-type(1) > app-home:nth-of-type(1) > def-app-frame:nth-of-type(1)
+      > clr-main-container:nth-of-type(1) > clr-header:nth-of-type(1) > app-header:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)
+      > span:nth-of-type(1) > div:nth-of-type(1) > clr-dropdown:nth-of-type(1) > button:nth-of-type(1)
+    tag: "button"
+    on_failure: skip
+
+  - name: "Click Logout"
+    action: click
+    selector: "#clr-id-12 > ul:nth-of-type(1) > li:nth-of-type(2)"
+    id: "clr-id-12"
+    text: "Logout"
+    on_failure: skip

@@ -1,0 +1,49 @@
+name: iDRAC Login
+description: Authenticate and gain access to the iDRAC web interface for further management tasks.
+tags:
+- authentication
+- login
+- access
+- credentials
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: The hostname or IP address of the iDRAC interface.
+    default: 10.236.74.176
+  username:
+    type: string
+    required: true
+    description: The username for iDRAC authentication.
+    default: root
+  password:
+    type: string
+    required: true
+    description: The password for iDRAC authentication.
+    default: calvin
+steps:
+- name: Navigate to the iDRAC host's base URL
+  action: navigate
+  url: https://{idrac_host}
+  intent: The iDRAC web interface login page
+- name: Enter the username in the username field
+  action: input
+  selector: input[name='username']
+  tag: input
+  intent: Username text input field
+  value: '{username}'
+- name: Enter the password in the password field
+  action: input
+  selector: input[name='password']
+  tag: input
+  intent: Password text input field
+  value: '{password}'
+- name: Click the 'Log In' button to submit the credentials
+  action: click
+  selector: button.btn-login
+  tag: button
+  text: Log In
+  intent: The login submit button
+- name: Wait briefly to allow the page to process the login request
+  action: wait
+  seconds: 2

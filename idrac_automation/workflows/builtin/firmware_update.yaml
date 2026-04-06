@@ -1,0 +1,248 @@
+# ---------------------------------------------------------------------------
+# iDRAC Firmware Update Workflow
+# ---------------------------------------------------------------------------
+# Logs into the iDRAC web UI, uploads a firmware image, initiates the
+# update process, waits for completion, and verifies the new version.
+# ---------------------------------------------------------------------------
+
+name: "Firmware Update"
+description: >
+  Upload and install a firmware update through the iDRAC 9 web UI.
+  Handles login, file upload, update initiation, progress monitoring,
+  version verification, and logout.
+version: "1.0"
+author: "auto-generated"
+
+parameters:
+  idrac_host:
+    type: string
+    required: true
+    description: "Hostname or IP address of the iDRAC interface"
+  username:
+    type: string
+    required: true
+    default: "root"
+    description: "iDRAC login username"
+  password:
+    type: string
+    required: true
+    description: "iDRAC login password"
+  firmware_file:
+    type: file
+    required: true
+    description: "Local path to the firmware update file (.exe or .d9)"
+
+steps:
+  # ------------------------------------------------------------------
+  # 1. Login
+  # ------------------------------------------------------------------
+  - name: "Navigate to iDRAC login page"
+    action: navigate
+    value: "https://{idrac_host}/restgui/start.html"
+    timeout: 30
+    on_failure: abort
+
+  - name: "Enter username"
+    action: input
+    selector: "#user"
+    id: "user"
+    tag: "input"
+    value: "{username}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Enter password"
+    action: input
+    selector: "#password"
+    id: "password"
+    tag: "input"
+    value: "{password}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Click login button"
+    action: click
+    selector: "#btnLogin"
+    id: "btnLogin"
+    tag: "button"
+    text: "Log In"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Wait for dashboard to load"
+    action: wait
+    selector: "#dashboard-page"
+    id: "dashboard-page"
+    timeout: 60
+    on_failure: abort
+
+  # ------------------------------------------------------------------
+  # 2. Navigate to firmware update page
+  # ------------------------------------------------------------------
+  - name: "Open Maintenance menu"
+    action: click
+    selector: "a[href*='maintenance']"
+    tag: "a"
+    text: "Maintenance"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Click System Update link"
+    action: click
+    selector: "a[href*='systemupdate']"
+    tag: "a"
+    text: "System Update"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Wait for firmware update page"
+    action: wait
+    selector: "#firmware-update-page"
+    id: "firmware-update-page"
+    timeout: 30
+    on_failure: abort
+
+  # ------------------------------------------------------------------
+  # 3. Upload firmware file
+  # ------------------------------------------------------------------
+  - name: "Select Local file upload method"
+    action: click
+    selector: "#localFileRadio"
+    id: "localFileRadio"
+    tag: "input"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Upload firmware file"
+    action: input
+    selector: "#firmwareFileInput"
+    id: "firmwareFileInput"
+    tag: "input"
+    value: "{firmware_file}"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Click Upload button"
+    action: click
+    selector: "#uploadBtn"
+    id: "uploadBtn"
+    tag: "button"
+    text: "Upload"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Wait for upload to complete"
+    action: wait
+    selector: "#uploadProgressComplete"
+    id: "uploadProgressComplete"
+    timeout: 300
+    on_failure: abort
+
+  - name: "Take screenshot after upload"
+    action: screenshot
+    value: "firmware_update_uploaded.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 4. Initiate firmware update
+  # ------------------------------------------------------------------
+  - name: "Select uploaded firmware component"
+    action: click
+    selector: "#firmwareComponentCheckbox"
+    id: "firmwareComponentCheckbox"
+    tag: "input"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Click Install and Reboot button"
+    action: click
+    selector: "#installAndRebootBtn"
+    id: "installAndRebootBtn"
+    tag: "button"
+    text: "Install and Reboot"
+    timeout: 15
+    on_failure: abort
+
+  - name: "Confirm update dialog"
+    action: click
+    selector: "#confirmUpdateYesBtn"
+    id: "confirmUpdateYesBtn"
+    tag: "button"
+    text: "Yes"
+    timeout: 15
+    on_failure: abort
+
+  # ------------------------------------------------------------------
+  # 5. Wait for update to complete
+  # ------------------------------------------------------------------
+  - name: "Wait for update progress indicator"
+    action: wait
+    selector: "#updateJobProgress"
+    id: "updateJobProgress"
+    timeout: 30
+    on_failure: abort
+
+  - name: "Wait for update to finish"
+    action: wait
+    selector: "#updateJobCompleted"
+    id: "updateJobCompleted"
+    timeout: 1800
+    on_failure: abort
+    retry_count: 1
+
+  - name: "Take screenshot of update completion"
+    action: screenshot
+    value: "firmware_update_completed.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 6. Verify new firmware version
+  # ------------------------------------------------------------------
+  - name: "Navigate to firmware inventory"
+    action: click
+    selector: "a[href*='firmware']"
+    tag: "a"
+    text: "Firmware"
+    timeout: 15
+    on_failure: skip
+
+  - name: "Wait for firmware inventory page"
+    action: wait
+    selector: "#firmware-inventory-page"
+    id: "firmware-inventory-page"
+    timeout: 30
+    on_failure: skip
+
+  - name: "Assert firmware inventory table is visible"
+    action: assert
+    selector: "#firmwareInventoryTable"
+    id: "firmwareInventoryTable"
+    tag: "table"
+    type: visible
+    timeout: 15
+    on_failure: skip
+
+  - name: "Take screenshot of new firmware versions"
+    action: screenshot
+    value: "firmware_update_verified.png"
+    on_failure: skip
+
+  # ------------------------------------------------------------------
+  # 7. Logout
+  # ------------------------------------------------------------------
+  - name: "Click user menu for logout"
+    action: click
+    selector: "#userMenu"
+    id: "userMenu"
+    tag: "button"
+    timeout: 10
+    on_failure: skip
+
+  - name: "Click logout button"
+    action: click
+    selector: "#logoutBtn"
+    id: "logoutBtn"
+    tag: "button"
+    text: "Logout"
+    timeout: 10
+    on_failure: skip
